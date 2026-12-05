@@ -1,0 +1,268 @@
+<Window x:Class="RatioSimulator.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:RatioSimulator.ViewModels"
+        xmlns:cvt="clr-namespace:RatioSimulator.Converters"
+        Title="RatioSimulator — qBittorrent Emulator"
+        Width="820" Height="580"
+        MinWidth="700" MinHeight="500"
+        Background="{StaticResource BgDarkBrush}"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Window.Resources>
+        <cvt:StatusToColorConverter x:Key="StatusToColor"/>
+        <cvt:InverseBoolConverter x:Key="InverseBool"/>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ═══ HEADER ═══ -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="⚡ RatioSimulator" FontSize="22" FontWeight="Bold"
+                       Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse Width="10" Height="10" Margin="0,0,6,0"
+                         Fill="{Binding StatusText, Converter={StaticResource StatusToColor}}"/>
+                <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{Binding StatusText, Converter={StaticResource StatusToColor}}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ═══ TORRENT INFO ═══ -->
+        <GroupBox Grid.Row="1" Header="TORRENT">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Name -->
+                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,6">
+                    <Label Content="Name"/>
+                    <TextBlock Text="{Binding TorrentName}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <Button Grid.Row="0" Grid.Column="1" Content="📂  Load .torrent"
+                        Style="{StaticResource AccentButton}" VerticalAlignment="Top"
+                        Command="{Binding LoadTorrentCommand}"
+                        IsEnabled="{Binding CanEditSettings}"/>
+
+                <!-- Size & Hash -->
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,2,0,6">
+                    <Label Content="Size:"/>
+                    <TextBlock Text="{Binding TorrentSize}" Foreground="{StaticResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" Margin="4,0,20,0"/>
+                    <Label Content="Info Hash:"/>
+                    <TextBlock Text="{Binding InfoHash}" Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" Margin="4,0,0,0" FontFamily="Consolas" FontSize="11"/>
+                </StackPanel>
+
+                <!-- Tracker selector -->
+                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,0,0">
+                    <Label Content="Tracker"/>
+                    <ComboBox ItemsSource="{Binding TrackerUrls}" SelectedItem="{Binding SelectedTracker}"
+                              IsEnabled="{Binding CanEditSettings}"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- ═══ SETTINGS ═══ -->
+        <GroupBox Grid.Row="2" Header="EMULATION SETTINGS">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Version -->
+                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,6">
+                    <Label Content="qBittorrent Version"/>
+                    <ComboBox ItemsSource="{Binding AvailableVersions}" SelectedItem="{Binding SelectedVersion}"
+                              IsEnabled="{Binding CanEditSettings}"/>
+                </StackPanel>
+
+                <!-- Port -->
+                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,6">
+                    <Label Content="Port"/>
+                    <TextBox Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditSettings}"/>
+                </StackPanel>
+
+                <!-- Upload Speed -->
+                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,8,6">
+                    <Label Content="{Binding UploadSpeedDisplay, StringFormat='Upload Speed: {0}'}"/>
+                    <Slider Minimum="0.1" Maximum="50" Value="{Binding UploadSpeedMbps}"
+                            TickFrequency="0.5" IsSnapToTickEnabled="False"
+                            IsEnabled="{Binding CanEditSettings}"/>
+                </StackPanel>
+
+                <!-- Randomize button -->
+                <Button Grid.Row="0" Grid.Column="3" Content="🔄" ToolTip="Randomize identity"
+                        Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                        Command="{Binding RandomizeIdentityCommand}"
+                        IsEnabled="{Binding CanRandomizeIdentity}"/>
+
+                <!-- Peer ID display -->
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,4">
+                    <Label Content="Peer ID:"/>
+                    <TextBlock Text="{Binding PeerId}" FontFamily="Consolas" FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="4,0,16,0"/>
+                    <Label Content="Key:"/>
+                    <TextBlock Text="{Binding Key}" FontFamily="Consolas" FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                </StackPanel>
+
+                <!-- Seeder checkbox -->
+                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4">
+                    <CheckBox Content="Simulate as seeder (left=0)"
+                              IsChecked="{Binding SimulateAsSeeder}" Margin="0,4,0,0"
+                              IsEnabled="{Binding CanEditSettings}"/>
+                    <TextBlock Text="{Binding SettingsError}" Foreground="#F44336" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="0,4,0,0"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SettingsError}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- ═══ SESSION STATUS ═══ -->
+        <GroupBox Grid.Row="3" Header="SESSION">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <Label Content="Uploaded"/>
+                    <TextBlock Text="{Binding UploadedDisplay}" FontSize="16" FontWeight="Bold"
+                               Foreground="#4CAF50"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                    <Label Content="Downloaded"/>
+                    <TextBlock Text="{Binding DownloadedDisplay}" FontSize="16" FontWeight="Bold"
+                               Foreground="#2196F3"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                    <Label Content="Ratio"/>
+                    <TextBlock Text="{Binding RatioDisplay}" FontSize="16" FontWeight="Bold"
+                               Foreground="{StaticResource AccentBrush}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                    <Label Content="Seeders / Leechers"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Seeders}" FontSize="14" Foreground="#4CAF50"/>
+                        <TextBlock Text=" / " FontSize="14" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock Text="{Binding Leechers}" FontSize="14" Foreground="#FF9800"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                    <Label Content="Announces"/>
+                    <TextBlock Text="{Binding AnnounceCount}" FontSize="14"
+                               Foreground="{StaticResource TextPrimaryBrush}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="5" Margin="0,0,8,0">
+                    <Label Content="Next Announce"/>
+                    <TextBlock Text="{Binding NextAnnounce}" FontSize="14"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                </StackPanel>
+
+                <!-- Start / Announce now / Stop buttons -->
+                <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="▶  Start" Style="{StaticResource AccentButton}" Margin="0,0,6,0"
+                            Command="{Binding StartCommand}"
+                            IsEnabled="{Binding CanStart}"/>
+                    <Button Content="📡  Announce" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                            ToolTip="Send an announce to the tracker immediately"
+                            Command="{Binding AnnounceNowCommand}"
+                            IsEnabled="{Binding CanAnnounce}"/>
+                    <Button Content="⏹  Stop" Style="{StaticResource DangerButton}"
+                            Command="{Binding StopCommand}"
+                            IsEnabled="{Binding CanStop}"/>
+                </StackPanel>
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="7" Text="{Binding LastError}"
+                           ToolTip="{Binding LastError}" Foreground="#F44336"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="48">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="0,8,0,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding LastError}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </GroupBox>
+
+        <!-- ═══ LOG ═══ -->
+        <GroupBox Grid.Row="4" Header="LOG">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBox Grid.Row="0" Text="{Binding LogText, Mode=OneWay}"
+                         IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="11" BorderThickness="0"
+                         Background="{StaticResource BgInputBrush}"
+                         Foreground="{StaticResource TextSecondaryBrush}"
+                         x:Name="LogBox"/>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Content="Clear log" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ClearLogCommand}"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+    </Grid>
+</Window>
+
