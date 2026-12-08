@@ -21,9 +21,18 @@ public sealed class UpdateService
     private UpdateInfo? _pendingUpdate;
 
     public UpdateService(ILogger logger)
+        : this(logger, new UpdateManager(new GithubSource(Constants.UpdateRepositoryUrl, null, prerelease: false)))
+    {
+    }
+
+    /// <summary>
+    /// Pour les tests : un UpdateManager branché sur une installation et une source
+    /// simulées (TestVelopackLocator, IUpdateSource).
+    /// </summary>
+    internal UpdateService(ILogger logger, UpdateManager manager)
     {
         _logger = logger;
-        _manager = new UpdateManager(new GithubSource(Constants.UpdateRepositoryUrl, null, prerelease: false));
+        _manager = manager;
     }
 
     /// <summary>Vrai si l'app tourne depuis une installation Velopack.</summary>
@@ -37,16 +46,17 @@ public sealed class UpdateService
 
     /// <summary>
     /// Vérifie la présence d'une mise à jour et la télécharge en arrière-plan.
-    /// Retourne le numéro de la nouvelle version, ou null si l'app est à jour.
     /// N'applique rien : l'installation se fait au redémarrage via
     /// <see cref="ApplyPendingUpdateAndRestart"/>.
+    /// Un échec (réseau, dépôt introuvable) est rapporté comme tel : confondu avec
+    /// « aucune mise à jour », il faisait afficher « à jour » alors que rien n'avait été vérifié.
     /// </summary>
-    public async Task<string?> CheckAndDownloadAsync()
+    public async Task<UpdateCheckResult> CheckAndDownloadAsync()
     {
         if (!_manager.IsInstalled)
         {
             _logger.Debug("[Update] Ignoré : l'app ne tourne pas depuis une installation Velopack");
-            return null;
+            return new UpdateCheckResult(UpdateCheckStatus.NotInstalled);
         }
 
         try
@@ -57,7 +67,7 @@ public sealed class UpdateService
             if (update is null)
             {
                 _logger.Info($"[Update] Aucune mise à jour (version actuelle {CurrentVersion})");
-                return null;
+                return new UpdateCheckResult(UpdateCheckStatus.UpToDate);
             }
 
             var newVersion = update.TargetFullRelease.Version.ToString();
@@ -67,14 +77,14 @@ public sealed class UpdateService
             _pendingUpdate = update;
 
             _logger.Info($"[Update] Version {newVersion} prête, sera appliquée au prochain redémarrage");
-            return newVersion;
+            return new UpdateCheckResult(UpdateCheckStatus.Downloaded, NewVersion: newVersion);
         }
         catch (Exception ex)
         {
             // Une panne réseau ou un repo injoignable ne doit jamais empêcher
-            // l'app de fonctionner : on log et on continue.
+            // l'app de fonctionner : on log, et l'appelant décide s'il prévient l'utilisateur.
             _logger.Warning($"[Update] Échec de la vérification : {ex.Message}");
-            return null;
+            return new UpdateCheckResult(UpdateCheckStatus.Failed, Error: ex.Message);
         }
     }
 
@@ -121,3 +131,26 @@ public sealed class UpdateService
         }
     }
 }
+
+/// <summary>Issue d'une vérification de mise à jour (<see cref="UpdateService.CheckAndDownloadAsync"/>).</summary>
+public enum UpdateCheckStatus
+{
+    /// <summary>L'app ne tourne pas depuis une installation Velopack (build de dev) : rien n'est vérifié.</summary>
+    NotInstalled,
+
+    /// <summary>Aucune version plus récente n'est publiée.</summary>
+    UpToDate,
+
+    /// <summary>Une nouvelle version a été téléchargée ; elle s'installe au redémarrage.</summary>
+    Downloaded,
+
+    /// <summary>La vérification ou le téléchargement a échoué (réseau, dépôt introuvable…).</summary>
+    Failed
+}
+
+/// <summary>
+/// Résultat de <see cref="UpdateService.CheckAndDownloadAsync"/> : <see cref="NewVersion"/>
+/// est renseigné pour <see cref="UpdateCheckStatus.Downloaded"/>, <see cref="Error"/> pour
+/// <see cref="UpdateCheckStatus.Failed"/>.
+/// </summary>
+public sealed record UpdateCheckResult(UpdateCheckStatus Status, string? NewVersion = null, string? Error = null);

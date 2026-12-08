@@ -536,9 +536,26 @@ public partial class App : Application
             return;
         }
         
-        var newVersion = await updateService.CheckAndDownloadAsync();
+        var check = await updateService.CheckAndDownloadAsync();
         
-        if (newVersion is null)
+        if (check.Status == UpdateCheckStatus.Failed)
+        {
+            // Au démarrage (silent), l'échec reste dans le journal : inutile d'ouvrir une
+            // fenêtre à chaque lancement hors ligne. Demandée par l'utilisateur, la
+            // vérification doit dire qu'elle a échoué, et non « à jour ».
+            if (!silent)
+            {
+                MessageBox.Show(
+                    "Impossible de vérifier les mises à jour.\n\n" +
+                    $"{check.Error}\n\n" +
+                    "Vérifiez votre connexion Internet, puis réessayez.",
+                    $"{Constants.AppName} - Mises à jour",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return;
+        }
+        
+        if (check.Status != UpdateCheckStatus.Downloaded)
         {
             if (!silent)
             {
@@ -551,7 +568,7 @@ public partial class App : Application
         }
         
         var result = MessageBox.Show(
-            $"La version {newVersion} a été téléchargée.\n\n" +
+            $"La version {check.NewVersion} a été téléchargée.\n\n" +
             "Redémarrer maintenant pour l'installer ?",
             $"{Constants.AppName} - Mise à jour disponible",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
