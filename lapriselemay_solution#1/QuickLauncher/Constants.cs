@@ -6,7 +6,7 @@ namespace QuickLauncher;
 public static class Constants
 {
     public const string AppName = "QuickLauncher";
-    public const string Version = "1.3.3";
+    public const string Version = "1.3.4";
     
     /// <summary>
     /// Repo GitHub servant de source pour les mises à jour automatiques (Velopack).
