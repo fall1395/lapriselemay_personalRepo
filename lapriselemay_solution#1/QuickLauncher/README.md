@@ -25,9 +25,9 @@
 
 ### 📥 Télécharger l'application
 
-L'exécutable n'est **pas dans le code source** : il est publié dans les [**Releases GitHub**](https://github.com/1231016Felix/lapriselemay_personalRepo/releases/latest).
+L'exécutable n'est **pas dans le code source** : il est publié dans les [**Releases GitHub**](https://github.com/fall1395/lapriselemay_personalRepo/releases/latest).
 
-1. Ouvrez la page [Releases](https://github.com/1231016Felix/lapriselemay_personalRepo/releases/latest)
+1. Ouvrez la page [Releases](https://github.com/fall1395/lapriselemay_personalRepo/releases/latest)
 2. Dépliez la section **Assets** en bas de la release
 3. Téléchargez le fichier qui vous convient :
 
@@ -46,7 +46,7 @@ L'exécutable n'est **pas dans le code source** : il est publié dans les [**Rel
 
 ### Compiler depuis les sources (alternative)
 ```
-git clone https://github.com/1231016Felix/lapriselemay_personalRepo.git
+git clone https://github.com/fall1395/lapriselemay_personalRepo.git
 cd "lapriselemay_personalRepo/lapriselemay_solution#1"
 dotnet build QuickLauncher/QuickLauncher.csproj -c Release
 ```
@@ -569,7 +569,7 @@ Un alias est un mot court qui lance un élément : `Tab` sur un résultat → **
 
 <div align="center">
 
-**QuickLauncher** — [dernière version](https://github.com/1231016Felix/lapriselemay_personalRepo/releases/latest)  
+**QuickLauncher** — [dernière version](https://github.com/fall1395/lapriselemay_personalRepo/releases/latest)  
 Développé par Felix-Antoine
 
 </div>

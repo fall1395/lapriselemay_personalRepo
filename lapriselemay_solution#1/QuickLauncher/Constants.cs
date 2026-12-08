@@ -8,8 +8,12 @@ public static class Constants
     public const string AppName = "QuickLauncher";
     public const string Version = "1.3.3";
     
-    /// <summary>Repo GitHub servant de source pour les mises à jour automatiques (Velopack).</summary>
-    public const string UpdateRepositoryUrl = "https://github.com/1231016Felix/lapriselemay_personalRepo";
+    /// <summary>
+    /// Repo GitHub servant de source pour les mises à jour automatiques (Velopack).
+    /// Les versions 1.3.3 et antérieures interrogent encore l'ancien nom du compte
+    /// (1231016Felix) : elles ne trouvent leurs mises à jour que tant que GitHub le redirige ici.
+    /// </summary>
+    public const string UpdateRepositoryUrl = "https://github.com/fall1395/lapriselemay_personalRepo";
 
     /// <summary>
     /// Identifiant du paquet Velopack : doit rester égal à $PackId de Release/release.ps1
