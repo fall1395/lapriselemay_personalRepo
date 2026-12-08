@@ -65,4 +65,46 @@ public static class DeduplicationHelper
     /// <summary>Chemin normalisé pour comparaison (casse, séparateur final, espaces).</summary>
     public static string NormalizePath(string? path) =>
         string.IsNullOrWhiteSpace(path) ? string.Empty : path.Trim().TrimEnd('\\', '/').ToLowerInvariant();
+
+    /// <summary>
+    /// Retourne les <paramref name="candidates"/> qui ne font doublon ni avec
+    /// <paramref name="alreadyShown"/> ni entre eux, dans leur ordre d'origine.
+    /// Sert à la vue d'accueil : l'historique ne doit pas répéter une épingle.
+    /// <para>
+    /// Un candidat est un doublon s'il partage avec un résultat déjà retenu son chemin
+    /// normalisé <b>ou</b> sa clé d'identité (<see cref="GetIdentityKey"/>). Les deux
+    /// comptent : une même application peut être épinglée par son raccourci .lnk puis
+    /// lancée par son entrée AppsFolder (chemins différents, même clé), et une épingle
+    /// dont le type a été corrigé (ex. Application → StoreApp) n'a plus la même clé que
+    /// l'entrée d'historique du même chemin (clés différentes, même chemin).
+    /// </para>
+    /// </summary>
+    public static List<SearchResult> ExcludeAlreadyShown(
+        IEnumerable<SearchResult> candidates, IEnumerable<SearchResult> alreadyShown)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var shown in alreadyShown)
+            seen.UnionWith(GetDuplicateKeys(shown));
+
+        var kept = new List<SearchResult>();
+        foreach (var candidate in candidates)
+        {
+            var keys = GetDuplicateKeys(candidate);
+            if (keys.Any(seen.Contains))
+                continue;
+
+            seen.UnionWith(keys);
+            kept.Add(candidate);
+        }
+
+        return kept;
+    }
+
+    /// <summary>Clés sous lesquelles un résultat est reconnu comme déjà affiché.</summary>
+    private static string[] GetDuplicateKeys(SearchResult item)
+    {
+        var identityKey = GetIdentityKey(item);
+        var path = NormalizePath(item.Path);
+        return path.Length == 0 ? [identityKey] : [identityKey, "path|" + path];
+    }
 }

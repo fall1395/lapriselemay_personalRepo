@@ -81,4 +81,75 @@ public class DeduplicationHelperTests
         Assert.NotEqual(Key(installed), Key(portable));
         Assert.NotEqual(Key(installed), Key(bookmark));
     }
+
+    // === Vue d'accueil : l'historique ne répète pas les épingles ===
+
+    private static SearchResult Pinned(string name, string path, ResultType type)
+        => new PinnedItem { Name = name, Path = path, Type = type }.ToSearchResult();
+
+    private static SearchResult Recent(string name, string path, ResultType type)
+        => new HistoryItem { Name = name, Path = path, Type = type, LastUsed = DateTime.Now }.ToSearchResult();
+
+    [Fact]
+    public void Une_app_epinglee_puis_lancee_n_est_pas_repetee_dans_l_historique()
+    {
+        const string chrome = @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Google Chrome.lnk";
+        const string notepad = @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Bloc-notes.lnk";
+        SearchResult[] pinned = [Pinned("Google Chrome", chrome, ResultType.Application)];
+        SearchResult[] history =
+        [
+            Recent("Google Chrome", chrome, ResultType.Application),
+            Recent("Bloc-notes", notepad, ResultType.Application)
+        ];
+
+        var shown = DeduplicationHelper.ExcludeAlreadyShown(history, pinned);
+
+        Assert.Equal(new[] { notepad }, shown.Select(r => r.Path));
+    }
+
+    [Fact]
+    public void Une_app_epinglee_par_son_raccourci_et_lancee_via_AppsFolder_n_est_pas_repetee()
+    {
+        SearchResult[] pinned = [Pinned("Calculatrice", @"C:\Start Menu\Calculatrice.lnk", ResultType.Application)];
+        SearchResult[] history = [Recent("Calculatrice", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", ResultType.StoreApp)];
+
+        Assert.Empty(DeduplicationHelper.ExcludeAlreadyShown(history, pinned));
+    }
+
+    [Fact]
+    public void Une_epingle_au_type_corrige_est_reconnue_par_son_chemin()
+    {
+        // PinnedItem.ToSearchResult corrige Application → StoreApp (chemin contenant « ! ») :
+        // la clé d'identité de l'épingle change, mais son chemin reste celui de l'historique.
+        const string aumid = "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify";
+        SearchResult[] pinned = [Pinned("Spotify", aumid, ResultType.Application)];
+        SearchResult[] history = [Recent("Spotify", aumid, ResultType.Application)];
+
+        Assert.Equal(ResultType.StoreApp, pinned[0].Type);
+        Assert.Empty(DeduplicationHelper.ExcludeAlreadyShown(history, pinned));
+    }
+
+    [Fact]
+    public void Un_fichier_homonyme_d_un_autre_dossier_reste_dans_l_historique()
+    {
+        SearchResult[] pinned = [Pinned("budget.xlsx", @"C:\Clients\Alpha\budget.xlsx", ResultType.File)];
+        SearchResult[] history = [Recent("budget.xlsx", @"C:\Clients\Beta\budget.xlsx", ResultType.File)];
+
+        Assert.Single(DeduplicationHelper.ExcludeAlreadyShown(history, pinned));
+    }
+
+    [Fact]
+    public void L_historique_garde_son_ordre_et_n_affiche_une_app_qu_une_fois()
+    {
+        SearchResult[] history =
+        [
+            Recent("Calculatrice", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", ResultType.StoreApp),
+            Recent("Bloc-notes", @"C:\Start Menu\Bloc-notes.lnk", ResultType.Application),
+            Recent("Calculatrice", @"C:\Start Menu\Calculatrice.lnk", ResultType.Application)
+        ];
+
+        var shown = DeduplicationHelper.ExcludeAlreadyShown(history, []);
+
+        Assert.Equal(new[] { "Calculatrice", "Bloc-notes" }, shown.Select(r => r.Name));
+    }
 }

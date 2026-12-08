@@ -531,15 +531,20 @@ public sealed partial class LauncherViewModel : ObservableObject, IDisposable
         Results.Clear();
         
         // Afficher d'abord les items épinglés
-        foreach (var pinned in _actions.GetPinnedResults())
+        var pinnedResults = _actions.GetPinnedResults();
+        foreach (var pinned in pinnedResults)
             Results.Add(pinned);
         
-        // Puis l'historique si activé (items récemment utilisés)
+        // Puis l'historique si activé (items récemment utilisés), sans les épingles :
+        // une app épinglée puis lancée est aussi dans l'historique et s'afficherait deux fois.
+        // Le filtre passe avant Take pour que les places libérées reviennent à d'autres items.
         if (_settings.Search.EnableSearchHistory && _settings.Search.SearchHistory.Count > 0)
         {
-            var maxHistory = Math.Max(0, 5 - _actions.PinnedCount);
-            foreach (var historyItem in _settings.Search.SearchHistory.Take(maxHistory))
-                Results.Add(historyItem.ToSearchResult());
+            var maxHistory = Math.Max(0, 5 - pinnedResults.Count);
+            var recentResults = DeduplicationHelper.ExcludeAlreadyShown(
+                _settings.Search.SearchHistory.Select(h => h.ToSearchResult()), pinnedResults);
+            foreach (var recent in recentResults.Take(maxHistory))
+                Results.Add(recent);
         }
         
         FinalizeResults();
